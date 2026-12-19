@@ -1,0 +1,262 @@
+:root {
+  color-scheme: light;
+  --ink: #182d32;
+  --teal: #006b61;
+  --paper: #f5f7f7;
+  --muted: #53676c;
+  --line: #dce5e5;
+  --danger: #a0362a;
+  --mint: #eaf6f2;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.queue {
+  --gutter: clamp(12px, 4vw, 28px);
+  --pad: clamp(16px, 4.5vw, 28px);
+  overflow-wrap: anywhere;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.queue .wrap { max-width: 808px; margin: auto; padding-inline: var(--gutter) }
+.queue :is(h1,h2,p,dl,dd,ol) { margin: 0 }
+.queue h1 { font-size: clamp(23px, 5vw, 29px); line-height: 1.35; letter-spacing: .012em; outline: none }
+.queue h2 { font-size: clamp(21px, 4.5vw, 25px); line-height: 1.45; margin-top: 8px }
+.queue :is(b,strong,h1,h2) { font-weight: 700 }
+.queue :is(button,a,summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--teal);
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.queue button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+}
+.queue button:disabled { cursor: default }
+.queue :is(button,a,summary,textarea):focus-visible { outline: 3px solid #148b80; outline-offset: 3px }
+.queue .icon { width: 18px; height: 18px; flex: none }
+.queue header { background: white; border-bottom: 1px solid var(--line) }
+.queue :is(header .wrap,.brand,.title,.task-kind,.task-kind span) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.queue header .wrap { gap: 18px; height: 63px }
+.queue .brand { gap: 8px; font-size: 22px; font-weight: 780; letter-spacing: -.035em; margin-right: auto }
+.queue .refresh, .queue .switch { min-height: 44px; font-size: 13px; white-space: nowrap }
+.queue .refresh { color: var(--muted); font-weight: 500 }
+.queue .switch { font-weight: 650 }
+.queue .switch .icon { width: 16px }
+.queue .refresh:disabled .icon { animation: queue-spin 1s linear infinite }
+@keyframes queue-spin { to { transform: rotate(360deg) } }
+.queue .title { margin: 26px 0 9px }
+.queue .title button { min-height: 44px; font-size: 13px; color: var(--muted); border-radius: 8px; padding-inline: 8px; margin-right: -8px }
+.queue .title button[aria-pressed="true"] { color: var(--teal); background: #d9ede8 }
+.queue nav { display: flex; justify-content: space-between; border-bottom: 1px solid #ccd9da; margin-bottom: 18px }
+.queue nav button { color: var(--muted); min-height: 48px; padding: 0 8px; position: relative }
+.queue nav button[aria-pressed="true"] { color: var(--teal); font-weight: 700 }
+.queue nav button[aria-pressed="true"]::after {
+  position: absolute;
+  content: "";
+  bottom: -1px;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.queue button[aria-pressed] span {
+  background: #e6ebec;
+  color: #4d6064;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 20px;
+  padding: 0 6px;
+  min-width: 21px;
+  line-height: 21px;
+}
+.queue button[aria-pressed="true"] span { background: var(--teal); color: white }
+.queue :is(.demo,[role="status"],[role="alert"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: #dff2eb;
+  color: #075d54;
+}
+.queue .demo { margin: 20px 0 0; background: #fff1d8; color: #734716; font-size: 13px }
+.queue .demo strong { flex: none; border-right: 1px solid #dec8a3; padding-right: 9px }
+.queue .demo + .title { margin-top: 12px }
+.queue [role="alert"] { background: #fbe8e5; color: var(--danger) }
+.queue .panel {
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px #18373205, 0 5px 20px #18373205;
+  border-radius: 18px;
+  padding: var(--pad);
+}
+.queue .panel + .panel { margin-top: 18px }
+.queue .empty { text-align: center; padding-block: clamp(46px, 8vh, 78px) }
+.queue .empty h2 { font-size: 19px; margin-top: 14px }
+.queue .empty p { color: var(--muted); font-size: 14px; margin-top: 7px }
+.queue .task-kind { gap: 6px; line-height: 1.5; color: var(--teal); font-size: 14px; font-weight: 700 }
+.queue .task-kind span { gap: 6px }
+.queue small { color: var(--muted); font-size: 12px; font-weight: 500 }
+.queue .summary { color: var(--muted); margin-top: 6px }
+.queue :is(.summary,.question,.evidence p,.criteria,.history p) { white-space: pre-wrap }
+.queue .question {
+  border-radius: 4px 10px 10px 4px;
+  border-left: 3px solid #209784;
+  background: #eef7f5;
+  margin-top: 18px;
+  padding: 14px 17px;
+}
+.queue .question strong { color: #103d39; font-size: 16px }
+.queue .question p { color: #405d5c; margin-top: 4px; font-size: 14px }
+.queue .task a { font-size: 14px; font-weight: 600; min-height: 40px }
+.queue .task a .icon { width: 16px }
+.queue .schedule { color: var(--muted); padding-block: 18px; font-size: 14px }
+.queue .schedule p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 10px }
+.queue .schedule p b { font-weight: 500; font-size: 13px }
+.queue .schedule p strong { color: var(--ink) }
+.queue .schedule p span { min-width: 0; white-space: pre-wrap }
+.queue dl { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: stretch }
+.queue dl > div + div { border-left: 1px solid var(--line); padding-left: clamp(10px, 3vw, 22px) }
+.queue dt { font-size: 12px; margin-bottom: 1px }
+.queue dd { color: var(--ink); font-weight: 650; line-height: 1.45 }
+.queue .safe { color: var(--teal) }
+.queue :is(.attention,.waiting) { color: #8b5000 }
+.queue .overdue { color: var(--danger) }
+.queue .unknown { color: var(--muted) }
+.queue details { border-top: 1px solid var(--line) }
+.queue summary { display: flex; justify-content: flex-start; min-height: 48px; font-size: 14px; color: var(--ink); font-weight: 600; list-style: none }
+.queue summary::-webkit-details-marker { display: none }
+.queue summary .icon { color: var(--muted) }
+.queue summary .icon:last-child { width: 16px; transition: transform .16s ease }
+.queue details[open] > summary .icon:last-child { transform: rotate(90deg) }
+.queue .detail-status { display: flex; margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 500 }
+.queue .tag { display: inline-block; color: #485e62; background: #edf1f1; padding: 1px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; flex: none }
+.queue .tag.passed { color: var(--teal); background: #e2f4ec }
+.queue .tag.failed { color: var(--danger); background: #fce9e6 }
+.queue .tag.waiting { color: #7b4903; background: #fff1d8 }
+.queue .criteria, .queue .history, .queue .evidence { padding: 0 0 16px 24px; font-size: 14px; color: #354f52 }
+.queue .criteria li { margin-left: 1.25em; padding-left: 3px }
+.queue .criteria li + li { margin-top: 5px }
+.queue .criteria li::marker { color: var(--teal); font-weight: bold }
+.queue .history { list-style: none }
+.queue :is(.evidence > div:first-child,.child > div,.history li > div) { display: flex; gap: 7px; align-items: center; flex-wrap: wrap }
+.queue :is(.evidence, .history) p { margin-top: 3px; color: var(--muted) }
+.queue .history .history-prompt { margin: 7px 0; border-left: 2px solid #75b9ae; padding-left: 10px; color: var(--ink) }
+.queue .history-prompt strong { display: block; font-size: 12px; color: var(--teal) }
+.queue :is(.evidence .child,.history li + li) { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px }
+.queue .history time, .queue .child span:not(.tag) { font-size: 12px; color: var(--muted) }
+.queue .task .thread { margin-top: 6px }
+.queue .decision, .queue .task > .buttons { border-top: 1px solid var(--line); padding-top: 18px }
+.queue .decision label { display: block; margin-bottom: 13px; font-size: 14px }
+.queue .decision label > span { font-size: 12px; display: flex; align-items: center; gap: 7px; color: var(--muted) }
+.queue .decision label strong { font-size: 14px; color: var(--ink) }
+.queue .decision label small { margin-left: auto }
+.queue textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #b5c7c7;
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  margin-top: 6px;
+  resize: vertical;
+}
+.queue textarea::placeholder { color: #65797c; font-size: 14px }
+.queue textarea:focus { border-color: var(--teal); outline: 2px solid #c1e3dc; outline-offset: 0 }
+.queue .buttons { display: flex; justify-content: flex-end; gap: 9px }
+.queue .buttons button {
+  background: white;
+  color: var(--ink);
+  border: 1px solid #bdcdcd;
+  border-radius: 10px;
+  padding: 10px 17px;
+  min-height: 48px;
+  line-height: 1.5;
+  transition: background-color .15s;
+}
+.queue .buttons .primary { background: var(--teal); color: white; border-color: transparent; min-width: 170px }
+.queue .buttons .return { background: var(--danger) }
+.queue .buttons button:disabled { background: #eef2f2; border-color: #e3eaea; color: #607376 }
+.queue .buttons .primary:disabled { background: #d9e8e5; color: #466761; border-color: transparent }
+.queue .buttons button:active:not(:disabled) { transform: translateY(1px) }
+.queue footer { color: var(--muted); text-align: center; padding: 17px 0 26px; font-size: 12px }
+.queue footer span { display: none }
+@media (hover: hover) {
+  .queue a:hover { text-decoration: underline; text-underline-offset: 3px }
+  .queue :is(.refresh,.title button,nav button,summary):hover { color: var(--teal) }
+  .queue .buttons button:not(:disabled):hover { background: var(--paper) }
+  .queue .buttons .primary:not(:disabled):hover { background: #00574f }
+  .queue .buttons .return:not(:disabled):hover { background: #8d281f }
+}
+@media (max-width: 560px) {
+  .queue header .wrap { height: 55px; gap: 13px }
+  .queue .brand { font-size: 20px; gap: 6px }
+  .queue .title { margin: 14px 0 2px }
+  .queue .demo { margin-top: 12px; font-size: 12px; padding: 9px 10px }
+  .queue .demo + .title { margin-top: 7px }
+  .queue nav { margin-bottom: 13px; gap: 3px }
+  .queue nav button { padding: 0; min-height: 45px; font-size: 14px; gap: 4px; flex-wrap: wrap; align-content: center }
+  .queue button[aria-pressed] span { min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px }
+  .queue .panel { border-radius: 14px }
+  .queue .empty h2 { font-size: 17px }
+  .queue .task-kind, .queue .schedule { font-size: 13px }
+  .queue .task h2 { margin-top: 6px }
+  .queue .summary { font-size: 14px; margin-top: 4px }
+  .queue .question { padding: 11px 13px; margin-top: 13px }
+  .queue .schedule { padding-block: 13px }
+  .queue .schedule p { margin-bottom: 8px }
+  .queue dl { grid-template-columns: 1fr 1.1fr .92fr }
+  .queue summary { min-height: 45px }
+  .queue .detail-status { font-size: 12px }
+  .queue .buttons { gap: 7px }
+  .queue .buttons button { padding: 9px; font-size: 14px; gap: 3px; flex: 1 0 auto }
+  .queue .buttons .primary { min-width: 0; flex: 2 1 auto }
+  .queue .buttons .icon { width: 16px }
+  .queue .decision, .queue .task > .buttons { padding-top: 13px }
+  .queue .decision label { margin-bottom: 10px }
+}
+@media (max-width: 410px) {
+  .queue .buttons button:not(.primary) .icon { display: none }
+  .queue .buttons button { padding-inline: 8px }
+}
+@media (max-width: 370px) {
+  .queue header .wrap { gap: 9px }
+  .queue .refresh span { display: none }
+  .queue footer span { display: inline }
+  .queue .refresh { min-width: 44px }
+  .queue nav button { font-size: 13px; gap: 3px }
+  .queue .buttons button { padding-inline: 6px; font-size: 13px }
+  .queue .buttons .icon { display: none }
+  .queue summary { font-size: 13px; gap: 4px }
+  .queue .tag { font-size: 11px; padding-inline: 4px }
+  .queue .schedule dd { font-size: 12px }
+  .queue .criteria, .queue .history, .queue .evidence { padding-left: 5px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .queue *, .queue *::after { transition: none !important; animation: none !important }
+}
