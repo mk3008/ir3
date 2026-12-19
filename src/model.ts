@@ -10,12 +10,14 @@ export interface Child {
   quality: Quality
   evidence: string
 }
-export interface Request {
-  kind: 'criteria' | 'question' | 'acceptance'
+export type Request = {
   question: string
   instructions: string
   url?: string
-}
+} & (
+  | { kind: 'question'; choices?: string[] }
+  | { kind: 'criteria' | 'acceptance'; choices?: never }
+)
 export interface Parent {
   thread?: Thread
   id: string

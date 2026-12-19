@@ -71,9 +71,18 @@ function checkParent(p: Parent, ids: Set<string>) {
   if (p.actor === 'human') {
     const request = p.request
     check(request, '人間への確認事項が必要です')
-    shape(request, ['kind', 'question', 'instructions', 'url'])
+    shape(request, ['kind', 'question', 'instructions', 'url', 'choices'])
     check(['criteria', 'question', 'acceptance'].includes(request.kind))
     check(text(request.question) && typeof request.instructions === 'string')
+    if ('choices' in request) {
+      check(request.kind === 'question', '回答候補は質問にのみ指定できます')
+      const { choices } = request
+      check(Array.isArray(choices) && choices.length >= 1 && choices.length <= 6, '回答候補は1〜6件です')
+      for (const choice of choices) {
+        check(text(choice) && choice === choice.trim() && choice.length <= 80, '回答候補は前後に空白のない1〜80文字で指定してください')
+      }
+      check(new Set(choices).size === choices.length, '回答候補が重複しています')
+    }
     link(request.url)
     if (request.kind === 'criteria') check(!p.reviewed, 'レビュー済みの受入条件です')
   } else {

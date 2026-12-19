@@ -17,7 +17,8 @@ export function examples(now: number): Board {
       summary: '並び順は後から切り替えられます。',
       request: {
         kind: 'question', question: '最初に本棚を開いたときの並び順は？',
-        instructions: '「追加した順」か「最後に読んだ順」を入力してください。',
+        instructions: '候補から選ぶか、希望の並び順を入力してください。',
+        choices: ['追加した順', '最後に読んだ順'],
       },
       next: '初期表示の順番を決める',
       criteria: ['選んだ日付が新しい順に本を並べる', '次回からは前に選んだ並び順を使う'],

@@ -43,7 +43,7 @@ function confirmation(board: Board, command: Command): string {
   )
   if (!entry) throw new Error()
   const waiting = entry.receivedAt === null && ['answer', 'accept', 'return', 'start'].includes(entry.action)
-  return saved[entry.action] + (waiting ? ' 親未取得' : '')
+  return saved[entry.action] + (waiting ? ' Work 未取得' : '')
 }
 
 function verifyThread(board: Board, op: PhoneUpdate) {
@@ -110,7 +110,7 @@ export default function QueueApp() {
       // A different first task would unmount the editor and discard its draft.
       if (request === 'foreground' && (document.querySelector<HTMLTextAreaElement>('.queue .decision textarea')?.value.trim()
           || document.querySelector('.queue [data-draft="true"]'))) {
-        setNotice('入力中のため前回の内容を表示しています。手動で更新すると入力内容が消える場合があります。')
+        setNotice('入力中のため自動更新を止めました。下書きはこのタブに残ります。')
         return false
       }
       if (conflict) {

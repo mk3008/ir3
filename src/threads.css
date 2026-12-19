@@ -1,74 +1,82 @@
-.queue.with-threads .title { gap: 10px; flex-wrap: wrap }
-.queue.with-threads .editing-thread :is(.title,nav) { display: none }
-.queue.with-threads .editing-thread { padding-top: var(--gutter) }
-.queue.with-threads h1 { margin-right: auto }
-.queue.with-threads .title button { margin: 0; min-width: 44px; color: var(--teal); font-size: 14px }
-.queue.with-threads .title .new-thread {
-  gap: 4px;
-  padding-inline: 14px;
-  background: var(--teal);
-  color: white;
-  border-radius: 11px;
-}
-.queue.with-threads .title .new-thread:hover { background: #00574f }
-.queue.with-threads :is(.title,nav) button:disabled { opacity: .65 }
-.queue .all-clear {
+.queue .compose-heading,
+.queue .thread-form .compose-actions,
+.queue .thread-form .draft-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: var(--teal);
-  margin: 0 0 13px;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: 8px;
 }
-.queue .all-clear .icon { background: #dcefe8; border-radius: 50%; padding: 3px; width: 22px; height: 22px }
-.queue .compose-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px }
-.queue .compose-heading h2 { margin-top: 0; outline: none }
-.queue .compose-heading button { min-height: 44px; font-size: 14px }
-.queue .compose > p, .queue .thread-form p, .queue .thread-tools > details > p {
+.queue .compose-heading { margin-bottom: 10px }
+.queue .compose-heading h2 { margin: 0; outline: none }
+.queue .compose-heading button { min-height: 44px; min-width: 44px; font-size: 14px }
+.queue .thread-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.queue .thread-form label { min-width: 0; font-weight: 600; font-size: 14px }
+.queue .thread-form small { font-size: 12px; font-weight: 400; color: var(--muted) }
+.queue .thread-form label small { margin-left: 4px }
+.queue .thread-form :is(input,select,textarea) {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #aabebb;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--ink);
+  background: white;
+}
+.queue .thread-form textarea { resize: vertical }
+.queue .thread-form :is(input,textarea)::placeholder { color: #607377; font-size: 14px }
+.queue .thread-form :is(input,select,textarea):focus {
+  border-color: var(--teal);
+  outline: 2px solid #b4dfd5;
+  outline-offset: 0;
+}
+.queue .thread-form p, .queue .thread-tools > details > p {
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
-.queue .compose > p { margin: 5px 0 16px }
-.queue .thread-form { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) }
-.queue .thread-form label { font-weight: 600; font-size: 14px }
-.queue .thread-form small { margin-left: 4px }
-.queue .thread-form :is(input,select) {
-  display: block;
-  margin-top: 6px;
-  width: 100%;
-  min-height: 46px;
-  padding: 9px 12px;
-  border: 1px solid #b5c7c7;
-  border-radius: 10px;
-  font: inherit;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 400;
-  background: white;
+.queue .thread-form .field-error, .queue .thread-form [role=alert] {
+  margin: 0;
+  font-size: 14px;
+  color: var(--danger);
 }
-.queue .thread-form textarea { font-weight: 400 }
-.queue .thread-form :is(input,select):focus { outline: 2px solid #c1e3dc; border-color: var(--teal) }
-.queue .thread-form input::placeholder { color: #65797c; font-size: 14px }
-.queue .thread-form [role=alert] { margin: 0 }
-.queue .thread-form .overdue { color: var(--danger) }
-.queue .thread-form .buttons button { min-height: 44px; padding-block: 8px }
-.queue .compose .buttons { margin-top: 6px }
-.queue .compose .buttons .primary { min-height: 48px }
-.queue .thread-meta { margin: 5px 0 10px; color: var(--muted); font-size: 14px }
+.queue .thread-form .field-error button { min-height: 44px; display: block; text-align: left }
+.queue .thread-form .link-notice, .queue .thread-meta .ticket-paused {
+  color: #75460c;
+  font-size: 13px;
+  border-left: 3px solid #dcaa5a;
+  padding: 8px 12px;
+  background: #fff6e7;
+}
+.queue .thread-form .buttons button { min-height: 44px; min-width: 0; padding-block: 8px; flex-shrink: 1 }
+.queue .thread-form .buttons .primary { min-height: 48px; min-width: min(100%, 164px) }
+.queue .thread-form .compose-actions .buttons { flex: none }
+.queue .thread-form .draft-actions { border-top: 1px solid var(--line) }
+.queue .thread-form .draft-actions button {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+  color: var(--danger);
+  font-size: 13px;
+}
+.queue .thread-meta { margin: 4px 0 12px; color: var(--muted); font-size: 14px }
 .queue .thread-meta > span:first-child { color: var(--teal); font-weight: 600 }
 .queue .thread-meta > small { display: block; margin-top: 3px }
 .queue .thread-meta .issue-dates { display: flex; flex-wrap: wrap; gap: 1px 15px }
 .queue .thread-meta .tag { margin-left: 7px }
-.queue .thread-meta a { max-width: 100% }
-.queue .thread-meta .ticket-paused {
-  color: #75460c;
-  font-size: 13px;
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 9px;
-  background: #fff5e1;
-}
-.queue .planning-step { margin: 10px 0 15px; font-size: 14px; color: var(--muted) }
+.queue .thread-meta a { max-width: 100%; min-height: 44px }
+.queue .thread-meta .ticket-paused { margin-top: 8px }
+.queue .thread-tools summary { min-height: 46px; align-items: center }
 .queue .thread-tools summary::after {
   content: '';
   flex: none;
@@ -77,46 +85,21 @@
   border-right: 1.8px solid var(--muted);
   border-bottom: 1.8px solid var(--muted);
   transform: rotate(-45deg);
-  margin: 0 5px 0 4px;
+  margin: 0 5px 0 auto;
 }
-.queue .thread-tools summary:not(:has(span))::after { margin-left: auto }
+.queue .thread-tools summary .detail-status { margin-left: auto; flex: none }
+.queue .thread-tools summary:has(.detail-status)::after { margin-left: 4px }
 .queue .thread-tools details[open] > summary::after { transform: rotate(45deg) }
-.queue .thread-tools .thread-form { margin-bottom: 15px; gap: 9px }
-.queue .thread-tools .thread-form p:empty { display: none }
+.queue .thread-tools .thread-form { margin-bottom: 15px; gap: 10px }
 .queue .thread-tools details details summary { color: var(--teal) }
 .queue .thread-tools .history { padding-inline: 0 }
-.queue .thread-tools textarea[readonly] { background: var(--paper); font-size: 14px; margin: 0 }
-@media (max-width: 670px) {
-  .queue.with-threads nav button { padding: 0 2px; min-width: 0 }
-  .queue.with-threads nav button:last-child { min-width: 44px }
-  .queue.with-threads nav button:last-child b { display: none }
-}
+.queue .thread-tools details > p:last-child { padding-bottom: 14px }
 @media (max-width: 560px) {
-  .queue.with-threads .title { gap: 6px; margin-bottom: 5px }
-  .queue.with-threads .title .new-thread { padding-inline: 10px; font-size: 13px }
-  .queue.with-threads nav button { padding: 0 }
-  .queue .all-clear { font-size: 13px; margin-bottom: 10px }
-  .queue .compose { padding-top: 11px }
+  .queue .compose { padding-block: 10px 16px }
+  .queue .compose-heading { margin-bottom: 6px }
   .queue .compose-heading h2 { font-size: 20px }
+  .queue .thread-form { gap: 10px }
+  .queue .thread-form .compose-actions { display: grid; grid-template-columns: minmax(0, 1fr) }
+  .queue .thread-form .compose-actions button { width: 100% }
   .queue .thread-meta { margin: 1px 0 6px; font-size: 13px }
-}
-@media (max-width: 435px) {
-  .queue.with-threads nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 }
-  .queue.with-threads nav button {
-    min-height: 58px;
-    padding-block: 5px 9px;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    font-size: 13px;
-    line-height: 18px;
-    gap: 4px;
-  }
-  .queue.with-threads nav button:last-child { min-width: 0 }
-}
-@media (max-width: 355px) {
-  .queue.with-threads .title { gap: 3px }
-  .queue.with-threads h1 { font-size: 21px }
-  .queue.with-threads .title .new-thread { font-size: 13px; padding-inline: 7px; gap: 2px }
-  .queue .all-clear { font-size: 12px; gap: 4px }
 }
