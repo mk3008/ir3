@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react'
 import type { Action, Board, Command, Decision, Parent, Quality } from './model.ts'
 import { pendingParents, risk } from './queue.ts'
+import type { PhoneUpdate, Suggestion } from './threadTypes.ts'
+import { canLinkIssue, paused, pendingRequest } from './threads.ts'
+import { NewThread, ThreadMeta, ThreadTools } from './ThreadView.tsx'
+import { ProjectPlan } from './ProjectPlan.tsx'
 
 interface QueueProps {
   board: Board
@@ -9,6 +13,7 @@ interface QueueProps {
   error: string
   notice: string
   onCommand: (cmd: Command) => Promise<boolean>
+  onThread?: (op: PhoneUpdate) => Promise<boolean>
   onRefresh: () => void
   mode: 'live' | 'demo'
 }
@@ -33,6 +38,7 @@ const actions: Record<Action, string> = {
 }
 
 const paths = {
+  plus: 'M12 4v16M4 12h16',
   refresh: 'M20 10a8 8 0 1 0-1.6 7M20 4v6h-6',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   archive: 'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',
@@ -186,11 +192,13 @@ function History({ decisions, now }: { decisions: Decision[], now: number }) {
 
 interface CardProps {
   p: Parent
+  board: Board
   now: number
   busy: boolean
   otherCount: number
   decisions: Decision[]
   submit: (action: Action, note?: string) => void
+  onThread?: QueueProps['onThread']
 }
 
 function Controls({ p, now, busy, submit }: Pick<CardProps, 'p' | 'now' | 'busy' | 'submit'>) {
@@ -241,45 +249,99 @@ function Controls({ p, now, busy, submit }: Pick<CardProps, 'p' | 'now' | 'busy'
 }
 
 function TaskCard(props: CardProps) {
-  const { p, now, otherCount, decisions } = props
+  const { p, now, otherCount, decisions, onThread } = props
   const request = p.request
-  const label = p.heldAt !== null ? '保留中' : request ? kinds[request.kind]
+  const planning = p.thread && p.stage === 'work' && !p.criteria.length
+  const stopped = paused(p) && (p.stage === 'work' || p.stage === 'scheduled')
+  const label = p.heldAt !== null ? '保留中' : stopped ? '判断・着手を停止中'
+    : planning ? '相談中・未着手' : request ? kinds[request.kind]
     : p.stage === 'work' ? '進行中' : p.stage === 'archived' ? 'アーカイブ' : tabs[p.stage]
   return <article className="panel task">
     <div className="task-kind">
       <span><Icon name={p.heldAt !== null ? 'pause' : request ? 'bubble' : p.stage === 'settled' ? 'check' : 'clock'} />{label}</span>
+      {pendingRequest(p) && <small className="tag waiting">Work 未処理</small>}
       {otherCount > 0 && <small>ほか {otherCount} 件</small>}
       {p.heldAt !== null && <small><Stamp at={p.heldAt} now={now} /> から保留</small>}
     </div>
     <h2>{p.title}</h2>
+    {p.thread && <ThreadMeta thread={p.thread} stopped={stopped} title={p.title} />}
     {p.summary && <p className="summary">{p.summary}</p>}
     {request && <div className="question">
       <strong>{request.question}</strong>
       {request.instructions && <p>{request.instructions}</p>}
       {request.url && <a href={request.url} target="_blank" rel="noopener noreferrer">関連資料を開く<Icon name="external" /></a>}
     </div>}
-    <Schedule p={p} now={now} />
-    <Evidence p={p} />
+    {planning && p.dueAt === null && p.forecastAt === null
+      ? <p className="planning-step">次の相談　{p.next}</p>
+      : <Schedule p={p} now={now} />}
+    {!planning && <Evidence p={p} />}
+    {p.thread && onThread && <ThreadTools p={p} thread={p.thread} projects={props.board.projects} linkAllowed={canLinkIssue(p, props.board)} busy={props.busy} onThread={onThread} />}
     <History decisions={decisions} now={now} />
-    {p.threadUrl && <a className="thread" href={p.threadUrl} target="_blank" rel="noopener noreferrer">親スレッドを開く<Icon name="external" /></a>}
-    <Controls {...props} />
+    {p.threadUrl && <a className="thread" href={p.threadUrl} target="_blank" rel="noopener noreferrer">
+      {p.thread ? 'Work チャットを開く' : '親スレッドを開く'}<Icon name="external" />
+    </a>}
+    {!stopped && <Controls key={p.revision} {...props} />}
   </article>
 }
 
-export function QueueView({ board, now, busy, error, notice, onCommand, onRefresh, mode }: QueueProps) {
-  const [tab, setTab] = useState<Tab>('pending')
+export function QueueView({ board, now, busy, error, notice, onCommand, onThread, onRefresh, mode }: QueueProps) {
+  const [tab, setTab] = useState<Tab | 'plan'>(() =>
+    mode === 'live' && onThread && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('repo')
+      ? 'plan' : 'pending')
+  const [draft, setDraft] = useState<{ repo: string, suggestion?: Suggestion } | null>(null)
+  const [handoff, setHandoff] = useState<Parent | null>(null)
+  const [createdKey, setCreatedKey] = useState('')
   const locked = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const groups: Record<Tab, Parent[]> = {
     pending: pendingParents(board), work: [], held: [], scheduled: [], settled: [], archived: [],
   }
   for (const p of board.parents) {
-    if (p.heldAt !== null) groups.held.push(p)
-    else if (p.actor !== 'human') groups[p.stage].push(p)
+    if (p.heldAt !== null) {
+      if (p.thread?.key === createdKey) groups.held.unshift(p)
+      else groups.held.push(p)
+    }
+    else if (p.actor !== 'human' || paused(p)) {
+      if (p.thread?.key === createdKey) groups[p.stage].unshift(p)
+      else groups[p.stage].push(p)
+    }
   }
-  const current = groups[tab]
+  const current = tab === 'plan' ? [] : groups[tab]
   const visible = tab === 'pending' ? current.slice(0, 1) : current
   const demo = mode === 'demo'
+  const live = !demo && !!onThread
+  const showPlan = live && (tab === 'plan' || (tab === 'pending' && !current.length))
+
+  function view(p: Parent) {
+    if (busy) return
+    setCreatedKey(p.thread?.key || '')
+    setTab(p.heldAt !== null ? 'held' : p.actor === 'human' && !paused(p) ? 'pending' : p.stage)
+    window.scrollTo({ top: 0 })
+  }
+
+  function choose(repo = '', suggestion?: Suggestion) {
+    if (busy) return
+    setDraft({ repo, suggestion })
+    window.scrollTo({ top: 0 })
+  }
+
+  async function updateThread(op: PhoneUpdate) {
+    if (busy || locked.current || !onThread || demo) return false
+    locked.current = true
+    try {
+      const saved = await onThread(op)
+      if (saved && op.action === 'newThread') {
+        setCreatedKey(op.key)
+        setTab('work')
+        setDraft(null)
+        heading.current?.focus({ preventScroll: true })
+      }
+      if (!saved || op.action === 'newThread') window.scrollTo({ top: 0 })
+      return saved
+    } finally {
+      locked.current = false
+    }
+  }
 
   async function submit(p: Parent, action: Action, note = '') {
     if (busy || locked.current) return
@@ -287,6 +349,8 @@ export function QueueView({ board, now, busy, error, notice, onCommand, onRefres
     try {
       const saved = await onCommand({ id: p.id, revision: p.revision, action, note, key: crypto.randomUUID() })
       if (saved) {
+        setHandoff(p.thread && ['answer','return','accept','start'].includes(action) &&
+          !(action === 'accept' && p.request?.kind === 'acceptance') && !p.thread.codexId ? p : null)
         if (action === 'resume') setTab('pending')
         heading.current?.focus({ preventScroll: true })
       }
@@ -297,12 +361,13 @@ export function QueueView({ board, now, busy, error, notice, onCommand, onRefres
   }
 
   const tabButton = (key: Tab) => <button key={key} type="button" aria-pressed={tab === key}
-    disabled={busy} onClick={() => setTab(key)}>
+    aria-label={live && key === 'archived' ? 'アーカイブ ' + groups[key].length + '件' : undefined}
+    disabled={busy || !!draft} onClick={() => setTab(key)}>
     {key === 'archived' && <Icon name="archive" />}
-    {tabs[key]}<span>{groups[key].length}</span>
+    {live && key === 'archived' ? <b>{tabs[key]}</b> : tabs[key]}<span>{groups[key].length}</span>
   </button>
 
-  return <div className="queue">
+  return <div className={live ? 'queue with-threads' : 'queue'}>
     <header>
       <div className="wrap">
         <Brand />
@@ -312,19 +377,40 @@ export function QueueView({ board, now, busy, error, notice, onCommand, onRefres
         <a className="switch" href={demo ? '/' : '?mode=demo'}>{demo ? '実際のキューへ' : '操作を試す'}<Icon name="arrow" /></a>
       </div>
     </header>
-    <main className="wrap" aria-busy={busy}>
+    <main className={draft ? 'wrap editing-thread' : 'wrap'} aria-busy={busy}>
       {demo && <div className="demo"><strong>デモ</strong>ここでの操作は実際のキューに影響しません。</div>}
-      <div className="title"><h1 ref={heading} tabIndex={-1}>確認キュー</h1>{tabButton('archived')}</div>
+      <div className="title">
+        <h1 ref={heading} tabIndex={-1}>確認キュー</h1>
+        {live ? <>
+          <button type="button" aria-pressed={tab === 'plan'} disabled={busy || !!draft}
+            onClick={() => setTab('plan')}>計画</button>
+          <button type="button" className="new-thread" disabled={busy || !!draft} onClick={() => choose()}>
+            <Icon name="plus" />新規スレッド
+          </button>
+        </> : tabButton('archived')}
+      </div>
       <nav aria-label="状態で絞り込み">
         {tabButton('pending')}{tabButton('work')}{tabButton('scheduled')}{tabButton('held')}{tabButton('settled')}
+        {live && tabButton('archived')}
       </nav>
       {error ? <div role="alert"><Icon name="alert" />{error}</div>
         : notice && <div role="status"><Icon name="check" />{notice}</div>}
-      {!visible.length && <EmptyState tab={tab} />}
-      {visible.map(p => <TaskCard key={JSON.stringify([mode, p.id, p.revision])}
-        p={p} now={now} busy={busy} otherCount={tab === 'pending' ? current.length - 1 : 0}
-        decisions={board.decisions.filter(d => d.id === p.id).sort((a, b) => b.revision - a.revision)}
-        submit={(action, note) => void submit(p, action, note)} />)}
+      {live && !draft && notice.includes('親未取得') && handoff && <div className="planning-step">
+        <b>{handoff.title}</b> の判断を保存しました。停止中の Work を再開するには
+        {handoff.threadUrl ? <a className="thread" href={handoff.threadUrl} target="_blank" rel="noopener noreferrer">連携先の Work</a> : '「進行中」の親にある「Work への引き継ぎ」'}
+        から「IR3 の判断を取得して続けて」と送ってください。
+      </div>}
+      {live && draft && <NewThread board={board} {...draft} busy={busy} onThread={updateThread}
+        onCancel={() => setDraft(null)} />}
+      <div hidden={!!draft}>
+        {showPlan && tab === 'pending' && <p className="all-clear"><Icon name="check" />{emptyLabels.pending}</p>}
+        {showPlan && <ProjectPlan board={board} now={now} onChoose={choose} onView={view} />}
+        {!showPlan && !visible.length && tab !== 'plan' && <EmptyState tab={tab} />}
+        {visible.map(p => <TaskCard key={JSON.stringify([mode, p.id, p.thread ? null : p.revision])}
+          p={p} board={board} now={now} busy={busy} otherCount={tab === 'pending' ? current.length - 1 : 0}
+          decisions={board.decisions.filter(d => d.id === p.id).sort((a, b) => b.revision - a.revision)}
+          onThread={live ? updateThread : undefined} submit={(action, note) => void submit(p, action, note)} />)}
+      </div>
       <footer><span>最終更新 <Stamp at={now} now={now} /> ・ </span>時刻は日本時間で表示</footer>
     </main>
   </div>

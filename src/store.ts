@@ -1,5 +1,7 @@
 import type { Board, Command, Decision, Parent } from './model.ts'
 import { applyCommand, checkCommand, validateBoard } from './queue.ts'
+import type { ThreadUpdate } from './threadTypes.ts'
+import { applyThreadUpdate, paused, pendingRequest, ThreadConflict } from './threads.ts'
 
 export interface Database {
   prepare(sql: string): {
@@ -11,8 +13,9 @@ export interface Database {
 }
 
 export type Update =
+  | ThreadUpdate
   | { action: 'decide', command: Command }
-  | { action: 'publish', parent: Parent, expected: number | null }
+  | { action: 'publish', parent: Parent, expected: number }
   | { action: 'ack', id: string, key: string, revision: number }
 
 export class Conflict extends Error {}
@@ -22,8 +25,21 @@ function forParent(d: Decision) {
   return ['answer', 'accept', 'start', 'return'].includes(d.action)
 }
 
+// A closure suspends active work. A final acceptance can still be receipted.
+function handoffPaused(p: Parent) {
+  return (p.stage === 'work' || p.stage === 'scheduled') && paused(p)
+}
+
 export function unread(board: Board): Decision[] {
-  return board.decisions.filter(d => forParent(d) && d.receivedAt === null)
+  const blocked = new Set(board.parents.filter(handoffPaused).map(p => p.id))
+  return board.decisions.filter(d => forParent(d) && d.receivedAt === null && !blocked.has(d.id))
+}
+
+export function requests(board: Board) {
+  return board.parents.filter(pendingRequest).map(({ id, revision, title, summary, threadUrl, thread }) => ({
+    id, revision, title, summary, threadUrl, repo: thread.repo, codexId: thread.codexId,
+    ticket: thread.ticket, notes: thread.notes, createdAt: thread.createdAt,
+  }))
 }
 
 function decide(board: Board, cmd: Command, now: number): Board {
@@ -41,38 +57,53 @@ function decide(board: Board, cmd: Command, now: number): Board {
   return applyCommand(board, cmd, now)
 }
 
-function publish(board: Board, incoming: Parent, expected: number | null, now: number): Board {
-  if (expected !== null && (!Number.isSafeInteger(expected) || expected < 0)) {
+// Work may echo metadata from GET. JSON object member order is insignificant.
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+  const other = b as Record<string, unknown>
+  return Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([key, value]) => Object.hasOwn(other, key) && sameJson(value, other[key]))
+}
+
+function publish(board: Board, incoming: Parent, expected: number, now: number): Board {
+  if (!Number.isSafeInteger(expected) || expected < 0) {
     throw new Invalid('更新対象の版が不正です')
   }
   const old = board.parents.find(p => p.id === incoming.id)
-  if ((old?.revision ?? null) !== expected) throw new Conflict('親の版が一致しません')
-  const next = { ...incoming, revision: (expected ?? 0) + 1, updatedAt: now }
+  if (!old || old.revision !== expected) throw new Conflict('親の版が一致しません')
+  if (paused(old)) throw new Conflict('Issue が開いていないため作業を進められません')
+  if ((incoming.thread !== undefined && !sameJson(incoming.thread, old.thread)) ||
+      (incoming.threadUrl !== undefined && incoming.threadUrl !== old.threadUrl)) {
+    throw new Conflict('親の紐付けやメモは専用の操作で更新してください')
+  }
+  const next = { ...incoming, revision: expected + 1, updatedAt: now }
+  // Only a successful publish at this revision consumes a draft or added notes.
+  if (old.thread) next.thread = pendingRequest(old) ? { ...old.thread, handedAt: now } : old.thread
+  if (old.threadUrl) next.threadUrl = old.threadUrl
   validateBoard({ parents: [next], decisions: [] })
   if (next.demo || next.stage === 'archived' || next.heldAt !== null) {
     throw new Invalid('デモ・保留中・アーカイブ済みの親は登録できません')
   }
-  if (old) {
-    if (old.actor === 'human' || old.stage === 'settled' || old.stage === 'archived') {
-      throw new Conflict('人間の判断待ち・完了済み・アーカイブ済みの親は更新できません')
-    }
-    if (unread(board).some(d => d.id === old.id)) throw new Conflict('未受領の判断があります')
-    if (next.reviewed && (!old.reviewed || JSON.stringify(old.criteria) !== JSON.stringify(next.criteria))) {
-      throw new Conflict('受入条件を再レビューしてください')
-    }
-    if (old.stage === 'scheduled' && old.startAt !== null && old.startAt > now && next.stage !== 'scheduled') {
-      throw new Conflict('着手予定時刻の前です')
-    }
+  if (old.actor === 'human' || old.stage === 'settled' || old.stage === 'archived') {
+    throw new Conflict('人間の判断待ち・完了済み・アーカイブ済みの親は更新できません')
   }
-  const parents = old ? board.parents.map(p => p === old ? next : p) : [...board.parents, next]
-  return { parents, decisions: board.decisions }
+  if (unread(board).some(d => d.id === old.id)) throw new Conflict('未受領の判断があります')
+  if (next.reviewed && (!old.reviewed || !sameJson(old.criteria, next.criteria))) {
+    throw new Conflict('受入条件を再レビューしてください')
+  }
+  if (old.stage === 'scheduled' && old.startAt !== null && old.startAt > now && next.stage !== 'scheduled') {
+    throw new Conflict('着手予定時刻の前です')
+  }
+  return { ...board, parents: board.parents.map(p => p === old ? next : p) }
 }
 
 function change(board: Board, scope: 'live' | 'demo', update: Update, now: number): Board {
   if (update.action === 'decide') return decide(board, update.command, now)
   if (scope !== 'live') throw new Invalid('デモには親の更新・受領を記録できません')
   if (update.action === 'publish') return publish(board, update.parent, update.expected, now)
-  if (update.action !== 'ack' || typeof update.id !== 'string' || !update.id.trim() ||
+  if (update.action !== 'ack') return applyThreadUpdate(board, update, now)
+  if (typeof update.id !== 'string' || !update.id.trim() ||
       typeof update.key !== 'string' || !update.key.trim() ||
       !Number.isSafeInteger(update.revision) || update.revision < 0) {
     throw new Invalid('受領対象の指定が不正です')
@@ -81,8 +112,11 @@ function change(board: Board, scope: 'live' | 'demo', update: Update, now: numbe
     d.id === update.id && d.key === update.key && d.revision === update.revision)
   if (!target || !forParent(target)) throw new Conflict('受領対象の判断がありません')
   if (target.receivedAt !== null) return board
+  if (board.parents.some(p => p.id === target.id && handoffPaused(p))) {
+    throw new Conflict('Issue が開いていないため判断を受領できません')
+  }
   const decisions = board.decisions.map(d => d === target ? { ...d, receivedAt: now } : d)
-  return { parents: board.parents, decisions }
+  return { ...board, decisions }
 }
 
 function checkSize(body: string) {
@@ -130,6 +164,7 @@ export async function access(
       body = encode(next)
     } catch (error) {
       if (error instanceof Conflict) throw error
+      if (error instanceof ThreadConflict) throw new Conflict(error.message)
       throw new Invalid(error instanceof Error && !(error instanceof TypeError)
         ? error.message : '入力が不正です')
     }

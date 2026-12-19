@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, Board, Command } from './model.ts'
+import type { PhoneUpdate } from './threadTypes.ts'
+import { parseRepo } from './threads.ts'
 import { validateBoard } from './queue.ts'
 import { QueueView } from './QueueView.tsx'
 
 type Mode = 'live' | 'demo'
 type Snapshot = { board: Board, now: number, mode: Mode }
-type SyncRequest = 'initial' | 'refresh' | 'foreground' | Command
+type SyncRequest = 'initial' | 'refresh' | 'foreground' | Command | PhoneUpdate
 
 const saved: Record<Action, string> = {
   answer: '回答を保存しました。',
@@ -44,6 +46,25 @@ function confirmation(board: Board, command: Command): string {
   return saved[entry.action] + (waiting ? ' 親未取得' : '')
 }
 
+function verifyThread(board: Board, op: PhoneUpdate) {
+  if (op.action === 'newThread') {
+    const p = board.parents.find(q => q.thread?.key === op.key)
+    if (p?.thread?.repo === parseRepo(op.repo) && p.title === op.title.trim() &&
+        p.summary === op.text.trim() && (p.thread.ticket?.number ?? null) === op.issue) {
+      return '親スレッドを作成しました。'
+    }
+  } else {
+    const p = board.parents.find(q => q.id === op.id)
+    if (p?.thread && p.revision > op.revision) {
+      if (op.action === 'schedule' && p.dueAt === op.dueAt && p.forecastAt === op.forecastAt) return '期限と完了見込みを保存しました。'
+      if (op.action === 'addNote' && p.thread.notes.some(n => n.key === op.key && n.text === op.text.trim())) return '追記を保存しました。'
+      if (op.action === 'linkIssue' && p.thread.ticket?.number === op.issue) return 'Issue を関連付けました。'
+      if (op.action === 'bindThread' && p.threadUrl === op.url) return '会話を関連付けました。'
+    }
+  }
+  throw new Error()
+}
+
 export default function QueueApp() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(true)
@@ -55,6 +76,8 @@ export default function QueueApp() {
     // Lock synchronously so even two taps in the same render cannot send twice.
     if (active.current) return false
     const command = typeof request === 'string' ? undefined : request
+    const payload = command && ('revision' in command && 'note' in command
+      ? { action: 'decide', command } : command)
     const controller = new AbortController()
     active.current = controller
     const timeout = window.setTimeout(() => controller.abort(), 20_000)
@@ -68,7 +91,7 @@ export default function QueueApp() {
       let response = await fetch(url, command ? {
         ...options, method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-IR3-Client': 'queue-v1' },
-        body: JSON.stringify({ action: 'decide', command }),
+        body: JSON.stringify(payload),
       } : options)
 
       if (command && response.status === 409) {
@@ -85,7 +108,8 @@ export default function QueueApp() {
       const latest = await readSnapshot(response, mode)
       if (active.current !== controller) return false
       // A different first task would unmount the editor and discard its draft.
-      if (request === 'foreground' && document.querySelector<HTMLTextAreaElement>('.queue .decision textarea')?.value.trim()) {
+      if (request === 'foreground' && (document.querySelector<HTMLTextAreaElement>('.queue .decision textarea')?.value.trim()
+          || document.querySelector('.queue [data-draft="true"]'))) {
         setNotice('入力中のため前回の内容を表示しています。手動で更新すると入力内容が消える場合があります。')
         return false
       }
@@ -94,7 +118,8 @@ export default function QueueApp() {
         setError('更新が競合したため、再読み込みしました。最新の内容を確認してください。')
         return false
       }
-      const message = command ? confirmation(latest.board, command) : '最新の状態に更新しました。'
+      const message = !command ? '保存済みの状態を読み込みました。'
+        : 'note' in command ? confirmation(latest.board, command) : verifyThread(latest.board, command)
       setSnapshot(latest)
       if (command || request === 'refresh') setNotice(message)
       return true
@@ -164,6 +189,7 @@ export default function QueueApp() {
 
   return (
     <QueueView {...snapshot} busy={busy} error={error} notice={notice}
+      onThread={snapshot.mode === 'live' ? op => sync('live', op) : undefined}
       onCommand={command => sync(snapshot.mode, command)}
       onRefresh={() => void sync(snapshot.mode, 'refresh')} />
   )
