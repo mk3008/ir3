@@ -1,0 +1,118 @@
+.queue .project-plan {
+  --teal: #00695c;
+  --plan-pad: clamp(12px, 3.8vw, 22px);
+  font-size: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px var(--plan-pad);
+}
+.queue .project-plan :is(button, a, summary) { min-height: 44px; min-width: 44px; font-size: 14px }
+.queue .project-plan :is(button, a) { max-width: 100%; overflow-wrap: anywhere }
+.queue .project-plan :is(h2, strong) {
+  display: block;
+  margin: 0;
+  font-size: 16px;
+  color: #131919;
+  line-height: 1.5;
+}
+.project-plan .plan-repos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  border-radius: 9px;
+  padding: 3px;
+  background: #f3f6f6;
+}
+.queue .project-plan .plan-repos button {
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.queue .project-plan .plan-repos button[aria-pressed=true] {
+  color: var(--teal);
+  font-weight: 700;
+  border-color: #64a99c;
+  background: white;
+}
+.queue .project-plan :is(select,input) {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #b5c7c7;
+  border-radius: 9px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background-color: white;
+  font: inherit;
+  font-size: 16px;
+  margin: 4px 0;
+  text-overflow: ellipsis;
+}
+.queue .project-plan :is(select,input):focus-visible { outline: 3px solid #148b80; outline-offset: 2px }
+.project-plan form { margin: 12px 0 6px }
+.project-plan form .buttons { margin-top: 12px }
+.queue .project-plan .plan-empty { padding: 12px 0; color: var(--muted) }
+.project-plan .plan-goal { padding-top: 14px }
+.project-plan .plan-goal + .plan-goal { border-top: 1px solid var(--line) }
+.project-plan :is(.plan-line, .plan-meta, .plan-other) {
+  display: flex;
+  align-items: center;
+  gap: 2px 10px;
+}
+.project-plan .plan-line { justify-content: space-between }
+.project-plan .plan-line > :first-child { min-width: 0 }
+.project-plan .plan-meta { flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-block: 4px }
+.project-plan .plan-meta time { white-space: nowrap }
+.project-plan .plan-meta progress {
+  appearance: none;
+  background: #e1ebea;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 5px;
+  flex: 1;
+  min-width: 22px;
+  max-width: 120px;
+}
+.project-plan progress::-webkit-progress-bar { background: transparent }
+.project-plan progress::-webkit-progress-value { background: var(--teal) }
+.project-plan progress::-moz-progress-bar { background: var(--teal) }
+.project-plan [data-plan] { color: var(--muted); font-size: 13px; flex-shrink: 0 }
+.project-plan :is([data-plan=完了],[data-plan=余裕あり],[data-plan=進行中]) { color: var(--teal) }
+.project-plan :is([data-plan=要注意],[data-plan=要対応],[data-plan=前提待ち],[data-plan=要確認],[data-plan=外部待ち]) { color: #8b5000 }
+.project-plan [data-plan=期限超過] { color: var(--danger) }
+.queue .project-plan ol { padding: 0; list-style: none }
+.project-plan li { padding-bottom: 8px; border-top: 1px solid var(--line) }
+.project-plan li .plan-line { justify-content: flex-start; flex-wrap: wrap; color: var(--teal); gap: 0 8px }
+.queue .project-plan li .plan-line button { margin-left: auto }
+.queue .project-plan li a { font-weight: 600 }
+.queue .project-plan li p { font-size: 14px; color: var(--muted); margin-top: 3px }
+.project-plan .plan-create { padding-top: 5px }
+.queue .project-plan .buttons { flex-wrap: wrap }
+.queue .project-plan .buttons button { border-radius: 8px; min-width: 0; padding: 8px 10px }
+.queue .project-plan .plan-create p { font-size: 13px; margin-top: 7px }
+.queue .project-plan :is(summary, .plan-expand) { justify-content: flex-start; width: 100%; color: var(--teal) }
+.queue .project-plan :is(summary, .plan-expand)::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  margin: 0 5px 0 auto;
+}
+.queue .project-plan :is(details[open] > summary, .plan-expand[aria-expanded=true])::after { transform: rotate(45deg) }
+.project-plan .plan-stats { border-top: 1px solid var(--line) }
+.project-plan .plan-stats > :last-child { margin-left: auto }
+.project-plan .plan-other { flex-wrap: wrap; justify-content: space-between }
+@media (max-width: 480px) {
+  .project-plan .plan-stats > :last-child { margin-left: 0 }
+  .queue .project-plan .plan-other button { font-size: 13px }
+}

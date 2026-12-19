@@ -1,6 +1,8 @@
 import { examples } from './examples.ts'
-import { access, Conflict, Invalid, unread } from './store.ts'
+import { access, Conflict, Invalid, requests, unread } from './store.ts'
 import type { Database, Update } from './store.ts'
+import { threadPayloads } from './threads.ts'
+import type { PhoneUpdate } from './threadTypes.ts'
 
 const maxBytes = 128 * 1024
 const headers = {
@@ -43,20 +45,29 @@ async function readJson(req: Request): Promise<unknown> {
   }
 }
 
-type Operation = Update | { action: 'inbox' }
+type Operation = Update | { action: 'inbox' } | { action: 'requests' }
+
+const payloads = {
+  ...threadPayloads,
+  decide: ['command'],
+  publish: ['parent', 'expected'],
+  ack: ['id', 'key', 'revision'],
+  inbox: [],
+  requests: [],
+} satisfies Record<Operation['action'], string[]>
+
+const phoneActions = {
+  decide: true, newThread: true, linkIssue: true, addNote: true, bindThread: true, schedule: true,
+} satisfies Record<'decide' | PhoneUpdate['action'], true>
 
 // The store validates the fields of each update against the current board.
 function operation(input: unknown): Operation | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null
-  const fields = Object.keys(input)
-  const exact = (...names: string[]) => fields.length === names.length && names.every(name => fields.includes(name))
-  switch ((input as { action?: unknown }).action) {
-    case 'decide': return exact('action', 'command') ? input as Operation : null
-    case 'publish': return exact('action', 'parent', 'expected') ? input as Operation : null
-    case 'ack': return exact('action', 'id', 'key', 'revision') ? input as Operation : null
-    case 'inbox': return exact('action') ? { action: 'inbox' } : null
-    default: return null
-  }
+  const action = (input as { action?: unknown }).action
+  if (typeof action !== 'string' || !Object.hasOwn(payloads, action)) return null
+  const fields = payloads[action as Operation['action']]
+  if (Object.keys(input).length !== fields.length + 1 || !fields.every(name => Object.hasOwn(input, name))) return null
+  return input as Operation
 }
 
 // The host must authenticate the site owner before forwarding any request.
@@ -87,16 +98,19 @@ export async function queueApi(req: Request, db: Database | undefined, workKey: 
       return invalid()
     }
     if (!op) return invalid()
-    const expectedClient = op.action === 'decide' ? 'queue-v1' : 'work-v1'
-    if (client !== expectedClient) return forbidden()
+    const expectedClient = Object.hasOwn(phoneActions, op.action) ? 'queue-v1' : 'work-v1'
+    if (client !== expectedClient || (scope === 'demo' && op.action !== 'decide')) return forbidden()
   }
 
   if (!db) return unavailable()
   const now = Date.now()
   try {
     const seed = scope === 'demo' ? examples(now) : { parents: [], decisions: [] }
-    const board = await access(db, scope, seed, op?.action === 'inbox' ? null : op, now)
-    return op?.action === 'inbox' ? json({ unread: unread(board), now }) : json({ board, now })
+    const update = op?.action === 'inbox' || op?.action === 'requests' ? null : op
+    const board = await access(db, scope, seed, update, now)
+    if (op?.action === 'inbox') return json({ unread: unread(board), now })
+    if (op?.action === 'requests') return json({ requests: requests(board), now })
+    return json({ board, now })
   } catch (error) {
     if (error instanceof Conflict) return json({ error: 'キューを再読み込みして状態を確認してください。' }, 409)
     if (error instanceof Invalid) return invalid()

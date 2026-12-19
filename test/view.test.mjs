@@ -66,3 +66,19 @@ test('parent and child copy are rendered as text', () => {
   assert.ok(html.includes('&lt;em&gt;表示名&lt;/em&gt;'))
   assert.ok(html.includes('&lt;b&gt;作業名&lt;/b&gt;'))
 })
+
+test('the conditions precede approval, and bookkeeping is below the decision', () => {
+  const seed = examples(now)
+  const p = seed.parents.find(row => row.request?.kind === 'criteria')
+  const html = render({parents:[p], decisions:[]})
+  const positions = [p.request.question,...p.criteria,'条件を承認','親の品質確認','日程の詳細'].map(t=>html.indexOf(t))
+  assert.ok(positions.every(pos=>pos>=0))
+  assert.deepEqual(positions,[...positions].sort((a,b)=>a-b))
+  for(const line of p.criteria) assert.equal(html.split(line).length,2)
+})
+test('no automatic answer when opening an optional reply choice', () => {
+  const html = render(examples(now))
+  assert.match(html,/回答の候補/)
+  assert.match(html,/aria-pressed="false">追加した順/)
+  assert.match(html,/disabled=""[^>]*>回答を保存/)
+})

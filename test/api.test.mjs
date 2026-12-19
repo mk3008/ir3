@@ -9,15 +9,16 @@ const token = 'test-key-for-memory-only'
 const ui = { 'X-IR3-Client': 'queue-v1' }
 const work = { 'X-IR3-Client': 'work-v1', Authorization: 'Bearer ' + token }
 const inbox = { action: 'inbox' }
+const create = { action: 'newThread', repo: 'org/repo', title: '表示順の変更', text: '初期表示の順序を確認', issue: null, key: 'p' }
 const parent = {
-  id: 'p', title: '表示順の変更', summary: '初期表示の順序を確認', next: '並び順を決める',
-  stage: 'work', actor: 'human', reviewed: true, criteria: ['並び順を記憶する'],
+  id: 'thread-p', title: create.title, summary: create.text, next: '並び順を決める',
+  stage: 'work', actor: 'human', reviewed: false, criteria: ['並び順を記憶する'],
   request: { kind: 'question', question: '並び順は？', instructions: '昇順または降順' },
   quality: 'pending', evidence: '', children: [], dueAt: null, forecastAt: null,
   heldAt: null, startAt: null, revision: 0, updatedAt: 0,
 }
-const publish = { action: 'publish', parent, expected: null }
-const target = { id: parent.id, revision: 1, key: 'decision-one' }
+const publish = { action: 'publish', parent, expected: 1 }
+const target = { id: parent.id, revision: 2, key: 'decision-one' }
 const command = { ...target, action: 'answer', note: '降順' }
 const decide = { action: 'decide', command }
 const ack = { action: 'ack', ...target }
@@ -73,6 +74,7 @@ test('live starts empty, demo decisions persist only in demo and never reach Wor
 
 test('publish, answer, retry, conflict, inbox and ack round-trip through SQL', async t => {
   const call = setup(t)
+  await call(post(create))
   const { board } = await call(post(publish, work))
   assert.equal(board.parents[0].revision, target.revision)
   await call(post({ action: 'decide', command: { ...command, prompt: '偽の質問' } }), 400)
@@ -132,10 +134,13 @@ test('validates JSON encoding and size, route, mode, envelope and nested data', 
     post(inbox, { ...work, 'Content-Length': '131073' }),
     post({ action: 'reset' }), post({ action: 'decide' }), post({ ...decide, at: 42 }),
     post({ ...inbox, scope: 'demo' }, work), post({ action: 'publish', parent }, work),
-    post({ ...publish, parent: { ...parent, criteria: [] } }, work),
+    post({ ...publish, expected: null }, work), post({ action: '__proto__' }), post({ action: 'constructor' }),
     post({ ...ack, revision: -1 }, work), post({ action: 'decide', command: null }),
   ]) await call(req, 400)
   assert.deepEqual((await call(new Request(endpoint))).board, { parents: [], decisions: [] })
+  const created = await call(post(create))
+  for (const criteria of [[], ['']]) await call(post({ ...publish, parent: { ...parent, criteria } }, work), 400)
+  assert.deepEqual((await call(new Request(endpoint))).board, created.board)
 })
 
 test('storage failures return a generic 503 without database details or credentials', async () => {

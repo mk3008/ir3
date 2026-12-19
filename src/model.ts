@@ -1,3 +1,4 @@
+import type { Project, Thread } from './threadTypes.ts'
 // All timestamps are UTC epoch milliseconds. Only a Parent can own children.
 export type Stage = 'scheduled' | 'work' | 'settled' | 'archived'
 export type Actor = 'human' | 'parent' | 'child' | 'external' | 'none'
@@ -9,13 +10,16 @@ export interface Child {
   quality: Quality
   evidence: string
 }
-export interface Request {
-  kind: 'criteria' | 'question' | 'acceptance'
+export type Request = {
   question: string
   instructions: string
   url?: string
-}
+} & (
+  | { kind: 'question'; choices?: string[] }
+  | { kind: 'criteria' | 'acceptance'; choices?: never }
+)
 export interface Parent {
+  thread?: Thread
   id: string
   title: string
   stage: Stage
@@ -52,6 +56,7 @@ export interface Decision extends Command {
   prompt?: string
 }
 export interface Board {
+  projects?: Project[]
   parents: Parent[]
   decisions: Decision[]
 }

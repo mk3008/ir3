@@ -1,4 +1,5 @@
 import type { Board, Child, Command, Decision, Parent } from './model.ts'
+import { paused, ThreadConflict, validateThreads } from './threads.ts'
 
 function check(condition: unknown, message = 'キューのデータが不正です'): asserts condition {
   if (!condition) throw new Error(message)
@@ -37,7 +38,7 @@ function checkParent(p: Parent, ids: Set<string>) {
   shape(p, [
     'id', 'title', 'stage', 'actor', 'summary', 'next', 'criteria', 'reviewed', 'children',
     'quality', 'evidence', 'request', 'dueAt', 'startAt', 'forecastAt', 'heldAt', 'revision',
-    'updatedAt', 'threadUrl', 'demo', 'archivedFrom',
+    'updatedAt', 'threadUrl', 'demo', 'archivedFrom', 'thread',
   ])
   checkItem(p, ids)
   check(typeof p.summary === 'string' && typeof p.next === 'string')
@@ -45,9 +46,11 @@ function checkParent(p: Parent, ids: Set<string>) {
   check(Number.isSafeInteger(p.revision) && p.revision >= 0 && time(p.updatedAt))
   for (const value of [p.startAt, p.dueAt, p.forecastAt, p.heldAt]) check(value === null || time(value))
   link(p.threadUrl)
-  check(Array.isArray(p.criteria) && p.criteria.length > 0, '受入条件が必要です')
-  for (const criterion of p.criteria) check(text(criterion), '空の受入条件があります')
   check(Array.isArray(p.children))
+  const planning = p.thread && p.stage === 'work' && p.actor === 'parent' && !p.reviewed &&
+    p.request === null && p.quality === 'pending' && p.evidence === '' && p.children.length === 0
+  check(Array.isArray(p.criteria) && (p.criteria.length > 0 || planning), '受入条件が必要です')
+  for (const criterion of p.criteria) check(text(criterion), '空の受入条件があります')
   for (const child of p.children) {
     shape(child, ['id', 'title', 'status', 'quality', 'evidence'])
     checkItem(child, ids)
@@ -68,9 +71,18 @@ function checkParent(p: Parent, ids: Set<string>) {
   if (p.actor === 'human') {
     const request = p.request
     check(request, '人間への確認事項が必要です')
-    shape(request, ['kind', 'question', 'instructions', 'url'])
+    shape(request, ['kind', 'question', 'instructions', 'url', 'choices'])
     check(['criteria', 'question', 'acceptance'].includes(request.kind))
     check(text(request.question) && typeof request.instructions === 'string')
+    if ('choices' in request) {
+      check(request.kind === 'question', '回答候補は質問にのみ指定できます')
+      const { choices } = request
+      check(Array.isArray(choices) && choices.length >= 1 && choices.length <= 6, '回答候補は1〜6件です')
+      for (const choice of choices) {
+        check(text(choice) && choice === choice.trim() && choice.length <= 80, '回答候補は前後に空白のない1〜80文字で指定してください')
+      }
+      check(new Set(choices).size === choices.length, '回答候補が重複しています')
+    }
     link(request.url)
     if (request.kind === 'criteria') check(!p.reviewed, 'レビュー済みの受入条件です')
   } else {
@@ -103,7 +115,7 @@ export function checkCommand(cmd: Command): void {
 }
 
 export function validateBoard(board: Board): void {
-  shape(board, ['parents', 'decisions'])
+  shape(board, ['parents', 'decisions', 'projects'])
   check(Array.isArray(board.parents) && Array.isArray(board.decisions))
   const ids = new Set<string>()
   const revisions = new Map<string, number>()
@@ -125,11 +137,12 @@ export function validateBoard(board: Board): void {
     keys.add(d.key)
     consumed.add(version)
   }
+  validateThreads(board)
 }
 
 export function pendingParents(board: Board): Parent[] {
   return board.parents
-    .filter(p => p.stage === 'work' && p.actor === 'human' && p.request && p.heldAt === null)
+    .filter(p => p.stage === 'work' && p.actor === 'human' && p.request && p.heldAt === null && !paused(p))
     .sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || a.updatedAt - b.updatedAt)
 }
 
@@ -153,6 +166,7 @@ function transition(p: Parent, action: Command['action'], now: number): void {
     delete p.archivedFrom
     return
   }
+  if (paused(p)) throw new ThreadConflict('Issue の状態を確認するまで判断できません')
   if (action === 'start') {
     check(p.stage === 'scheduled' && p.reviewed, '着手には受入条件のレビューが必要です')
     check(p.startAt === null || p.startAt <= now, '着手予定時刻の前です')
@@ -208,8 +222,11 @@ export function applyCommand(board: Board, cmd: Command, now: number): Board {
   transition(next, cmd.action, now)
   const decision: Decision = { ...cmd, note: cmd.note.trim(), at: now, receivedAt: null }
   if (current.request && promptActions.includes(cmd.action)) decision.prompt = current.request.question
-  return {
+  const result = {
+    ...board,
     parents: board.parents.map(p => p === current ? next : p),
     decisions: [...board.decisions, decision],
   }
+  validateThreads(result)
+  return result
 }

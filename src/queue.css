@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
   --ink: #182d32;
-  --teal: #006b61;
-  --paper: #f5f7f7;
+  --teal: #00695c;
+  --paper: #f3f6f6;
   --muted: #53676c;
   --line: #dce5e5;
   --danger: #a0362a;
@@ -13,17 +13,17 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
   -webkit-text-size-adjust: 100%;
   font-variant-numeric: tabular-nums;
 }
 .queue {
-  --gutter: clamp(12px, 4vw, 28px);
-  --pad: clamp(16px, 4.5vw, 28px);
+  --gutter: clamp(8px, 2.6vw, 24px);
+  --pad: clamp(13px, 4vw, 24px);
   overflow-wrap: anywhere;
   padding-bottom: env(safe-area-inset-bottom);
 }
-.queue .wrap { max-width: 808px; margin: auto; padding-inline: var(--gutter) }
+.queue .wrap { max-width: 730px; margin: auto; padding-inline: var(--gutter) }
 .queue :is(h1,h2,p,dl,dd,ol) { margin: 0 }
 .queue h1 { font-size: clamp(23px, 5vw, 29px); line-height: 1.35; letter-spacing: .012em; outline: none }
 .queue h2 { font-size: clamp(21px, 4.5vw, 25px); line-height: 1.45; margin-top: 8px }
@@ -50,7 +50,7 @@ body {
 .queue :is(button,a,summary,textarea):focus-visible { outline: 3px solid #148b80; outline-offset: 3px }
 .queue .icon { width: 18px; height: 18px; flex: none }
 .queue header { background: white; border-bottom: 1px solid var(--line) }
-.queue :is(header .wrap,.brand,.title,.task-kind,.task-kind span) {
+.queue :is(header .wrap,.brand) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -63,9 +63,6 @@ body {
 .queue .switch .icon { width: 16px }
 .queue .refresh:disabled .icon { animation: queue-spin 1s linear infinite }
 @keyframes queue-spin { to { transform: rotate(360deg) } }
-.queue .title { margin: 26px 0 9px }
-.queue .title button { min-height: 44px; font-size: 13px; color: var(--muted); border-radius: 8px; padding-inline: 8px; margin-right: -8px }
-.queue .title button[aria-pressed="true"] { color: var(--teal); background: #d9ede8 }
 .queue nav { display: flex; justify-content: space-between; border-bottom: 1px solid #ccd9da; margin-bottom: 18px }
 .queue nav button { color: var(--muted); min-height: 48px; padding: 0 8px; position: relative }
 .queue nav button[aria-pressed="true"] { color: var(--teal); font-weight: 700 }
@@ -102,33 +99,19 @@ body {
 }
 .queue .demo { margin: 20px 0 0; background: #fff1d8; color: #734716; font-size: 13px }
 .queue .demo strong { flex: none; border-right: 1px solid #dec8a3; padding-right: 9px }
-.queue .demo + .title { margin-top: 12px }
+
 .queue [role="alert"] { background: #fbe8e5; color: var(--danger) }
 .queue .panel {
   background: white;
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px #18373205, 0 5px 20px #18373205;
-  border-radius: 18px;
+  border-radius: 14px;
   padding: var(--pad);
 }
 .queue .panel + .panel { margin-top: 18px }
 .queue .empty { text-align: center; padding-block: clamp(46px, 8vh, 78px) }
 .queue .empty h2 { font-size: 19px; margin-top: 14px }
 .queue .empty p { color: var(--muted); font-size: 14px; margin-top: 7px }
-.queue .task-kind { gap: 6px; line-height: 1.5; color: var(--teal); font-size: 14px; font-weight: 700 }
-.queue .task-kind span { gap: 6px }
-.queue small { color: var(--muted); font-size: 12px; font-weight: 500 }
-.queue .summary { color: var(--muted); margin-top: 6px }
-.queue :is(.summary,.question,.evidence p,.criteria,.history p) { white-space: pre-wrap }
-.queue .question {
-  border-radius: 4px 10px 10px 4px;
-  border-left: 3px solid #209784;
-  background: #eef7f5;
-  margin-top: 18px;
-  padding: 14px 17px;
-}
-.queue .question strong { color: #103d39; font-size: 16px }
-.queue .question p { color: #405d5c; margin-top: 4px; font-size: 14px }
 .queue .task a { font-size: 14px; font-weight: 600; min-height: 40px }
 .queue .task a .icon { width: 16px }
 .queue .schedule { color: var(--muted); padding-block: 18px; font-size: 14px }
@@ -188,7 +171,7 @@ body {
 }
 .queue textarea::placeholder { color: #65797c; font-size: 14px }
 .queue textarea:focus { border-color: var(--teal); outline: 2px solid #c1e3dc; outline-offset: 0 }
-.queue .buttons { display: flex; justify-content: flex-end; gap: 9px }
+.queue .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px }
 .queue .buttons button {
   background: white;
   color: var(--ink);
@@ -213,50 +196,130 @@ body {
   .queue .buttons .primary:not(:disabled):hover { background: #00574f }
   .queue .buttons .return:not(:disabled):hover { background: #8d281f }
 }
-@media (max-width: 560px) {
-  .queue header .wrap { height: 55px; gap: 13px }
-  .queue .brand { font-size: 20px; gap: 6px }
-  .queue .title { margin: 14px 0 2px }
-  .queue .demo { margin-top: 12px; font-size: 12px; padding: 9px 10px }
-  .queue .demo + .title { margin-top: 7px }
-  .queue nav { margin-bottom: 13px; gap: 3px }
-  .queue nav button { padding: 0; min-height: 45px; font-size: 14px; gap: 4px; flex-wrap: wrap; align-content: center }
-  .queue button[aria-pressed] span { min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px }
-  .queue .panel { border-radius: 14px }
-  .queue .empty h2 { font-size: 17px }
-  .queue .task-kind, .queue .schedule { font-size: 13px }
-  .queue .task h2 { margin-top: 6px }
-  .queue .summary { font-size: 14px; margin-top: 4px }
-  .queue .question { padding: 11px 13px; margin-top: 13px }
-  .queue .schedule { padding-block: 13px }
-  .queue .schedule p { margin-bottom: 8px }
-  .queue dl { grid-template-columns: 1fr 1.1fr .92fr }
-  .queue summary { min-height: 45px }
-  .queue .detail-status { font-size: 12px }
-  .queue .buttons { gap: 7px }
-  .queue .buttons button { padding: 9px; font-size: 14px; gap: 3px; flex: 1 0 auto }
-  .queue .buttons .primary { min-width: 0; flex: 2 1 auto }
-  .queue .buttons .icon { width: 16px }
-  .queue .decision, .queue .task > .buttons { padding-top: 13px }
-  .queue .decision label { margin-bottom: 10px }
-}
-@media (max-width: 410px) {
-  .queue .buttons button:not(.primary) .icon { display: none }
-  .queue .buttons button { padding-inline: 8px }
-}
-@media (max-width: 370px) {
-  .queue header .wrap { gap: 9px }
-  .queue .refresh span { display: none }
-  .queue footer span { display: inline }
-  .queue .refresh { min-width: 44px }
-  .queue nav button { font-size: 13px; gap: 3px }
-  .queue .buttons button { padding-inline: 6px; font-size: 13px }
-  .queue .buttons .icon { display: none }
-  .queue summary { font-size: 13px; gap: 4px }
-  .queue .tag { font-size: 11px; padding-inline: 4px }
-  .queue .schedule dd { font-size: 12px }
-  .queue .criteria, .queue .history, .queue .evidence { padding-left: 5px }
-}
 @media (prefers-reduced-motion: reduce) {
   .queue *, .queue *::after { transition: none !important; animation: none !important }
+}
+/* The same compact navigation serves decisions, planning and saved threads. */
+.focus-queue .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: -1px }
+.queue header .wrap { min-height: 56px; height: auto; gap: 12px; padding-block: 5px }
+.queue .brand { font-size: 21px; gap: 6px }
+.queue .brand svg { width: 26px }
+.queue .refresh { font-size: .8125rem }
+.queue .new-thread {
+  background: white; color: var(--teal); font-size: .875rem;
+  border: 1px solid #a4c2bc; border-radius: 9px; padding: 0 12px;
+  min-height: 44px; gap: 4px;
+}
+.queue .new-thread:disabled { opacity: .6 }
+.queue nav { margin: 0 0 12px; gap: 6px }
+.queue nav button { flex: 1; min-height: 46px; padding: 4px; font-size: .9375rem; flex-wrap: wrap; align-content: center }
+.queue nav button[aria-pressed=true]::after { inset-inline: 6px }
+.queue footer { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 4px 0 18px }
+.queue footer a { min-height: 44px; font-size: .8125rem }
+.queue .compose { margin-top: 12px }
+.queue .all-clear { display: flex; align-items: center; gap: 7px; color: var(--teal); margin: 8px 3px 15px; font-size: .875rem }
+.queue .task, .queue .relay { padding-top: 6px }
+.queue .context-line {
+  min-height: 42px; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; font-size: .875rem; font-weight: 650;
+  color: var(--teal); gap: 2px 8px;
+}
+.queue .context-line .subject { color: var(--muted); gap: 5px; font-size: .875rem; font-weight: 550 }
+.queue .context-line a.subject { min-height: 44px }
+.queue .context-line .subject .icon { width: 14px }
+.queue .task h2,.queue .relay h2 { margin-top: 0; font-size: 1.25rem; line-height: 1.45; text-wrap: pretty }
+.queue .task .subject-title { font-size: 1rem; font-weight: 550; color: #385550 }
+.queue .task .summary,.queue .task .original { margin: 7px 0 12px; white-space: pre-wrap; font-size: 1rem }
+.queue .deadline { font-size: .875rem; font-weight: 600; margin: 5px 0 }
+.queue .prompt h3 { font-size: clamp(1.125rem,4vw,1.4rem); line-height: 1.45; margin: 9px 0 10px; text-wrap: pretty; white-space: pre-wrap }
+.queue .prompt p { white-space: pre-wrap; font-size: 1rem; line-height: 1.55; color:#354f52; margin-bottom: 10px }
+.queue .prompt .material { min-height: 44px; font-size: .875rem; color: var(--teal); font-weight: 650 }
+.queue .review-items {
+  list-style: none; padding: 0; margin: 12px 0 0; counter-reset: criterion;
+  border-top: 1px solid var(--line);
+}
+.queue .review-items li {
+  display: grid; grid-template-columns: 23px minmax(0,1fr); align-items: start;
+  gap: 9px; padding-block: 9px; white-space: pre-wrap; counter-increment: criterion;
+  font-size: 1rem; line-height: 1.5; color: #233f40;
+}
+.queue .review-items li + li { border-top: 1px solid #e8efed }
+.queue .review-items li::before {
+  content: counter(criterion); background: #e4f2ee; color: #046556; text-align: center;
+  font-weight: 700; font-size: .875rem; line-height: 23px; border-radius: 7px;
+}
+.queue .review-more { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; justify-content: space-between }
+.queue .review-more details { border: 0 }
+.queue .review-more details[open] { width: 100% }
+.queue .review-more summary { color: var(--muted); min-height: 44px }
+.queue .verified .icon { vertical-align: -3px; margin-right: 4px; color: var(--teal) }
+.queue .stop-explainer { padding: 10px 12px; margin-block: 12px; color: #7d4109; background: #fff5e3; border-radius: 8px }
+.queue .decision, .queue .task > .buttons { padding: 12px 0 0; margin-bottom: 6px }
+.queue .decision label > span { font-size: .875rem }
+.queue .action-row { display: grid; grid-template-columns: auto auto minmax(0,1fr); gap: 8px }
+.queue .action-row button { min-width: 0; font-size: .9375rem; padding-inline: 14px }
+.queue .action-row button:first-child { color: var(--muted); border-color: transparent }
+.queue .action-row .primary { min-width: 0 }
+.queue .reply-choices { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px }
+.queue .reply-choices button {
+  min-height: 44px; padding: 6px 13px; font-size: .9375rem; font-weight: 550;
+  color: var(--teal); border: 1px solid #aac9c3; border-radius: 9px;
+}
+.queue .reply-choices button[aria-pressed=true] { background: var(--mint); border-color: var(--teal) }
+.queue .current-step { font-size: .9375rem; color: var(--muted); margin: 8px 0; white-space: pre-wrap }
+.queue .reference { margin-top: 15px }
+.queue .reference > details > summary, .queue .thread-tools > details > summary { font-size: .875rem; min-height: 46px; color: #355353; gap: 6px; flex-wrap: wrap }
+.queue .reference > details > summary .icon:last-child { margin-left: auto }
+.queue .reference .criteria,.queue .reference .history,.queue .reference .evidence { padding-left: 4px; font-size: 1rem }
+.queue .sr:focus { outline: none }
+.queue .handoff { display: grid; gap: 6px; margin: 10px 0 0 }
+.queue .handoff .handoff-action { min-height: 48px; padding: 9px; font-size: .9375rem; background: var(--teal); color: white; border-radius: 9px }
+.queue .handoff p { color: var(--muted); font-size: .875rem; line-height: 1.55 }
+.queue .handoff details { border-top: 0 }
+.queue .handoff summary { min-height: 44px; font-size: .875rem; color: var(--teal) }
+.queue .handoff a { min-height: 44px }
+.queue .relay { margin-bottom: 14px; border-color: #abcfc7; padding-bottom: 6px }
+.queue .relay > p { margin-top: 6px }
+.queue .open-thread, .queue .back-list { min-height: 44px; font-size: .875rem }
+.queue .filters { display: flex; flex-wrap: wrap; gap: 4px }
+.queue .filters button { min-height: 44px; font-size: .875rem; padding: 2px 9px; border-radius: 8px; color: var(--muted) }
+.queue .filters button[aria-pressed=true] { background: var(--mint); color: var(--teal) }
+.queue .directory { padding-block: 9px }
+.queue .directory > p { margin: 13px 2px; color: var(--muted) }
+.queue .record {
+  width: 100%; text-align: left; justify-content: space-between; min-height: 64px;
+  color: var(--ink); border-top: 1px solid var(--line); padding: 12px 2px;
+}
+.queue .record > span { display:grid; gap: 4px; font-size: .875rem; font-weight: 475 }
+.queue .record strong { font-size: 1rem }
+.queue .row-meta { display: flex; gap: 2px 10px; flex-wrap: wrap; color: var(--muted) }
+.queue .row-meta b { color: var(--teal) }
+.queue .task .thread { min-height: 44px }
+.queue select {
+  appearance: none;
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23375050' stroke-width='2'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") !important;
+  background-size: 16px !important; background-repeat: no-repeat !important; background-position: right 10px center !important;
+}
+@media(max-width:560px){
+  .queue header .wrap { gap: 9px }
+  .queue .new-thread { padding-inline: 8px }
+  .queue .buttons { gap: 6px }
+  .queue .buttons button { flex: 1 1 auto; padding-inline: 9px; font-size: .875rem; min-width: 0; min-height: 46px }
+  .queue .action-row button { padding-inline: 8px }
+  .queue .action-row .primary { font-size: .9375rem }
+  .queue .task .schedule dd { font-size: .875rem }
+  .queue .task .schedule { padding-block: 10px }
+}
+@media(max-width:360px){
+  .queue header .wrap { gap: 6px }
+  .queue .action-row button { padding-inline: 5px }
+  .queue .action-row .primary { font-size: .875rem }
+  .queue nav button { font-size: .875rem }
+  .queue .detail-status { font-size: .8125rem }
+}
+@media(max-width:310px){
+  .queue .action-row { grid-template-columns: 1fr 1fr }
+  .queue .action-row .primary { grid-column: 1 / -1 }
+  .queue .refresh time { display: none }
 }
